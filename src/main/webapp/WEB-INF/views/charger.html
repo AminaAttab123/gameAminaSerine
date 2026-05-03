@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Devinez — Sauvegardes</title>
+    <link rel="icon" th:href="@{/resources/question.png}">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            min-height: 100vh;
+            font-family: 'Rajdhani', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0ff;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 30%, rgba(99,57,255,0.12) 0%, transparent 55%),
+                #0a0a1a;
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 24px;
+            padding: 36px;
+            width: 100%;
+            max-width: 620px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .card-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            color: #e0e0ff;
+            letter-spacing: 2px;
+        }
+
+        .saves { display: flex; flex-direction: column; gap: 12px; }
+
+        .save-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px;
+            padding: 18px 22px;
+            gap: 16px;
+        }
+
+        .save-level {
+            font-size: 14px;
+            font-weight: 700;
+            color: #a78bfa;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .save-details { color: rgba(255,255,255,0.38); font-size: 14px; }
+
+        .btn-resume {
+            display: inline-block;
+            background: rgba(99,57,255,0.12);
+            border: 1px solid rgba(99,57,255,0.28);
+            border-radius: 10px;
+            color: #a78bfa;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            padding: 11px 20px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-resume:hover { background: rgba(99,57,255,0.22); border-color: rgba(99,57,255,0.45); }
+
+        .empty {
+            text-align: center;
+            color: rgba(255,255,255,0.2);
+            font-size: 16px;
+            padding: 44px 0;
+            letter-spacing: 1px;
+        }
+
+        .btn-back {
+            display: inline-block;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            color: rgba(255,255,255,0.55);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 12px 22px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-back:hover { border-color: rgba(99,57,255,0.35); color: #a78bfa; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💾 Parties sauvegardées</div>
+        <a th:href="@{/jeu/accueil}" class="btn-back">← Retour</a>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(partiesSauvegardees)}">
+        Aucune partie sauvegardée
+    </div>
+
+    <div class="saves">
+        <div th:each="p : ${partiesSauvegardees}" class="save-item">
+            <div>
+                <div class="save-level"
+                     th:text="${p.difficulty == 'FACILE'}  ? '⭐ Facile' :
+                               (${p.difficulty == 'MOYEN'} ? '⭐⭐ Moyen'  : '⭐⭐⭐ Difficile')">
+                </div>
+                <div class="save-details"
+                     th:text="${p.attemptsLeft} + ' tentatives restantes · 1 à ' + ${p.rangeMax}">
+                </div>
+            </div>
+            <a th:href="@{/sauvegarde/reprendre/{id}(id=${p.id})}"
+               class="btn-resume">
+                ▶ Reprendre
+            </a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

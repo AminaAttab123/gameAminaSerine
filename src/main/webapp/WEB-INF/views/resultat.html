@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Devinez — Résultat</title>
+    <link rel="icon" th:href="@{/resources/question.png}">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Rajdhani', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0ff;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 30% 30%, rgba(99,57,255,0.15) 0%, transparent 55%),
+                radial-gradient(ellipse at 70% 70%, rgba(0,212,255,0.1) 0%, transparent 55%),
+                #0a0a1a;
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 52px 48px;
+            width: 100%;
+            max-width: 500px;
+            margin: 20px;
+            text-align: center;
+        }
+
+        .icon { font-size: 72px; display: block; margin-bottom: 20px; }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            margin-bottom: 14px;
+        }
+
+        .title.win  { color: #00d4aa; }
+        .title.lose { color: #ff6b6b; }
+
+        .info {
+            color: rgba(255,255,255,0.45);
+            font-size: 18px;
+            margin-bottom: 28px;
+            line-height: 1.7;
+        }
+
+        .info .num {
+            font-family: 'Orbitron', monospace;
+            color: #00d4ff;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .score-box {
+            display: inline-block;
+            background: rgba(99,57,255,0.12);
+            border: 1px solid rgba(99,57,255,0.28);
+            border-radius: 14px;
+            padding: 20px 40px;
+            margin-bottom: 32px;
+        }
+
+        .score-box-label {
+            color: rgba(255,255,255,0.3);
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .score-box-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 44px;
+            font-weight: 900;
+            color: #a78bfa;
+        }
+
+        .actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+        .btn-p {
+            display: inline-block;
+            background: linear-gradient(135deg, #6339ff, #00d4ff);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            padding: 15px 28px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+
+        .btn-p:hover { opacity: 0.85; }
+
+        .btn-s {
+            display: inline-block;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            color: rgba(255,255,255,0.65);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 17px;
+            font-weight: 600;
+            padding: 15px 28px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-s:hover { border-color: rgba(99,57,255,0.4); color: #a78bfa; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+
+    <div th:if="${resultat == 'GAGNE'}">
+        <span class="icon">🎉</span>
+        <div class="title win">FÉLICITATIONS !</div>
+        <div class="info">
+            Vous avez trouvé le nombre
+            <span class="num" th:text="${gameSession.secretNumber}"></span>
+        </div>
+        <div class="score-box">
+            <div class="score-box-label">Score obtenu</div>
+            <div class="score-box-num" th:text="${gameSession.score}"></div>
+        </div>
+    </div>
+
+    <div th:if="${resultat == 'PERDU'}">
+        <span class="icon">⚠️</span>
+        <div class="title lose">GAME OVER</div>
+        <div class="info">
+            Le nombre secret était
+            <span class="num" th:text="${gameSession.secretNumber}"></span>
+        </div>
+    </div>
+
+    <div class="actions">
+        <a th:href="@{/jeu/accueil}" class="btn-p">▶ Nouvelle partie</a>
+        <a th:href="@{/jeu/scores}"  class="btn-s">🏆 Scores</a>
+    </div>
+
+</div>
+
+</body>
+</html>

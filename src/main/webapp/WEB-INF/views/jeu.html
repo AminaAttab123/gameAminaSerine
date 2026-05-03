@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Devinez — En jeu</title>
+    <link rel="icon" th:href="@{/resources/question.png}">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Rajdhani', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0ff;
+            overflow: hidden;
+        }
+        
+
+        /* Fond */
+        .bg {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 15% 20%, rgba(99,57,255,0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 80%, rgba(0,212,255,0.08) 0%, transparent 50%),
+                #0a0a1a;
+            z-index: 0;
+        }
+
+        .grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99,57,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,57,255,0.04) 1px, transparent 1px);
+            background-size: 55px 55px;
+            z-index: 0;
+        }
+
+        /* Page */
+        .page {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Nav */
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 32px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            flex-shrink: 0;
+        }
+
+        .nav-logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 22px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #6339ff, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 4px;
+        }
+
+        .nav-right { display: flex; align-items: center; gap: 12px; }
+
+        .player-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50px;
+            padding: 7px 16px 7px 7px;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6339ff, #00d4ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 15px;
+            color: #fff;
+        }
+
+        .p-name { color: #e0e0ff; font-size: 15px; font-weight: 600; line-height: 1.2; }
+        .p-pts  { color: #00d4ff; font-size: 12px; font-family: 'Orbitron', monospace; }
+
+        .nbtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: rgba(255,255,255,0.5);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 9px 16px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .nbtn:hover { border-color: rgba(99,57,255,0.4); color: #a78bfa; }
+
+        .exit {
+            border-color: rgba(255,80,80,0.3) !important;
+            color: rgba(255,100,100,0.65) !important;
+        }
+
+        .exit:hover {
+            border-color: rgba(255,80,80,0.6) !important;
+            color: #ff6b6b !important;
+            background: rgba(255,80,80,0.06) !important;
+        }
+
+        /* Layout 3 colonnes */
+        .body {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 270px 1fr 270px;
+            min-height: 0;
+        }
+
+        /* Panneaux */
+        .lp, .rp {
+            padding: 20px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+        }
+
+        .lp { border-right: 1px solid rgba(255,255,255,0.06); }
+        .rp { border-left:  1px solid rgba(255,255,255,0.06); }
+
+        .sec {
+            color: rgba(255,255,255,0.3);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        /* Bloc info */
+        .iblock {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 4px 16px;
+        }
+
+        .irow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .irow:last-child { border: none; }
+
+        .il { color: rgba(255,255,255,0.38); font-size: 14px; }
+
+        .iv {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .pu { color: #a78bfa; }
+        .gr { color: #00d4aa; }
+        .bl { color: #00d4ff; }
+        .re { color: #ff6b6b; }
+
+        /* Dots */
+        .dots-b {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+
+        .dots-h {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255,255,255,0.3);
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .dots-h span:last-child {
+            color: #00d4ff;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .dots-r { display: flex; gap: 5px; }
+
+        .dot { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.07); }
+        .dot.on  { background: linear-gradient(90deg, #6339ff, #00d4ff); }
+        .dot.off { background: rgba(255,80,80,0.3); }
+
+        /* Autosave */
+        .asave {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,212,170,0.06);
+            border: 1px solid rgba(0,212,170,0.2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: rgba(0,212,170,0.85);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00d4aa;
+            flex-shrink: 0;
+            animation: p 2s infinite;
+        }
+
+        @keyframes p { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+        /* Historique */
+        .hlist {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: auto;
+            max-height: 190px;
+        }
+
+        .hempty {
+            color: rgba(255,255,255,0.2);
+            font-size: 14px;
+            text-align: center;
+            padding: 18px 0;
+            letter-spacing: 1px;
+        }
+
+        .hi {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 9px;
+            padding: 9px 14px;
+        }
+
+        .hn { font-family: 'Orbitron', monospace; font-size: 15px; font-weight: 700; color: #e0e0ff; }
+
+        .ht {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .ht.up   { background: rgba(0,212,170,0.12); color: #00d4aa; }
+        .ht.down { background: rgba(255,107,107,0.12); color: #ff6b6b; }
+
+        /* Centre */
+        .cp {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 36px;
+            gap: 40px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(99,57,255,0.12);
+            border: 1px solid rgba(99,57,255,0.28);
+            border-radius: 8px;
+            color: #a78bfa;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 7px 18px;
+            text-transform: uppercase;
+        }
+
+        .cq {
+            color: rgba(255,255,255,0.38);
+            font-size: 14px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .cr {
+            font-family: 'Orbitron', monospace;
+            font-size: 60px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #6339ff, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            line-height: 1;
+        }
+
+        /* Hint */
+        .hint {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+
+        .hint.up   { background: rgba(0,212,170,0.07); border: 1px solid rgba(0,212,170,0.22); }
+        .hint.down { background: rgba(255,107,107,0.07); border: 1px solid rgba(255,107,107,0.22); }
+
+        .hico {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .hint.up   .hico { background: rgba(0,212,170,0.13); border: 1px solid rgba(0,212,170,0.25); color: #00d4aa; }
+        .hint.down .hico { background: rgba(255,107,107,0.13); border: 1px solid rgba(255,107,107,0.25); color: #ff6b6b; }
+
+        .hm { font-size: 18px; font-weight: 700; }
+        .hint.up   .hm { color: #00d4aa; }
+        .hint.down .hm { color: #ff6b6b; }
+        .hs { color: rgba(255,255,255,0.3); font-size: 13px; margin-top: 4px; }
+
+        /* Input */
+        .iz { width: 100%; max-width: 460px; display: flex; gap: 12px; }
+
+        .bi {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.13);
+            border-radius: 14px;
+            color: #fff;
+            font-family: 'Orbitron', monospace;
+            font-size: 34px;
+            font-weight: 900;
+            text-align: center;
+            padding: 20px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            -moz-appearance: textfield;
+        }
+
+        .bi::-webkit-inner-spin-button,
+        .bi::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+        .bi:focus { border-color: #6339ff; box-shadow: 0 0 0 3px rgba(99,57,255,0.15); }
+
+        .bv {
+            background: linear-gradient(135deg, #6339ff, #00d4ff);
+            border: none;
+            border-radius: 14px;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 20px 26px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: opacity 0.2s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .bv:hover  { opacity: 0.88; }
+        .bv:active { transform: scale(0.97); }
+
+        /* Score potentiel */
+        .sb {
+            background: rgba(99,57,255,0.08);
+            border: 1px solid rgba(99,57,255,0.2);
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .sbl { color: rgba(255,255,255,0.3); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+        .sbn { font-family: 'Orbitron', monospace; font-size: 36px; font-weight: 900; color: #a78bfa; line-height: 1; }
+        .sbe { color: rgba(255,255,255,0.2); font-size: 12px; margin-top: 6px; letter-spacing: 1px; }
+
+        /* Suggestions */
+        .slist { display: flex; flex-direction: column; gap: 7px; }
+
+        .si {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 10px;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .si:hover {
+            border-color: rgba(99,57,255,0.35);
+            background: rgba(99,57,255,0.07);
+            transform: translateX(3px);
+        }
+
+        .sn { font-family: 'Orbitron', monospace; font-weight: 700; font-size: 18px; color: #e0e0ff; line-height: 1; }
+        .sl { color: rgba(255,255,255,0.32); font-size: 12px; margin-top: 3px; letter-spacing: 0.5px; }
+        .sa { color: rgba(99,57,255,0.6); font-size: 20px; transition: color 0.2s; }
+        .si:hover .sa { color: #a78bfa; }
+
+        /* Conseil */
+        .tip {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 15px;
+            flex: 1;
+        }
+
+        .tipt { color: rgba(255,255,255,0.25); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+        .tipx { color: rgba(255,255,255,0.4); font-size: 14px; line-height: 1.8; }
+        .tipx strong { color: #00d4ff; }
+       
+		.il  { font-size: 15px; }
+		.iv  { font-size: 15px; }
+		
+		.dots-h { font-size: 12px; }
+		
+		.asave { font-size: 14px; }
+		
+		.hempty { font-size: 15px; }
+		.hn     { font-size: 16px; }
+		.ht     { font-size: 13px; }
+		
+		
+		.badge { font-size: 20px; padding: 8px 20px; }
+		.cq    { font-size: 22px; letter-spacing: 2px; }
+		.cr    { font-size: 68px; }
+		
+		.hm { font-size: 24px; }
+		.hs { font-size: 20px; }
+		
+		.bi  { font-size: 42px; padding: 22px; }
+		.bv  { font-size: 24px; padding: 22px 28px; }
+		
+		/* Panneau droit */
+		.sbl { font-size: 18px; }
+		.sbn { font-size: 44px; }
+		.sbe { font-size: 19px; }
+		
+		.sn { font-size: 24px; }
+		.sl { font-size: 19px; }
+		
+		.tipt { font-size: 18px; }
+		.tipx { font-size: 21px; }
+		
+		/* Titres de sections */
+		.sec { font-size: 18px; }
+    </style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="grid"></div>
+
+<div class="page">
+
+    <!-- NAV -->
+    <nav class="nav">
+        <div class="nav-logo">DEVINEZ</div>
+        <div class="nav-right">
+            <a th:href="@{/jeu/scores}" class="nbtn">🏆 Scores</a>
+            <div class="player-pill">
+                <div class="avatar"
+                     th:text="${#strings.toUpperCase(#strings.substring(gameSession.player.username,0,1))}">
+                </div>
+                <div>
+                    <div class="p-name" th:text="${gameSession.player.username}"></div>
+                    <div class="p-pts"  th:text="${gameSession.player.totalScore} + ' pts'"></div>
+                </div>
+            </div>
+            <a th:href="@{/jeu/quitter}" class="nbtn exit">⏏ Quitter</a>
+        </div>
+    </nav>
+
+    <!-- BODY -->
+    <div class="body">
+
+        <!-- GAUCHE -->
+        <aside class="lp">
+
+            <div class="sec">Informations</div>
+            <div class="iblock">
+                <div class="irow">
+                    <span class="il">Niveau</span>
+                    <span class="iv pu" th:text="${gameSession.difficulty}"></span>
+                </div>
+                <div class="irow">
+                    <span class="il">Tentatives</span>
+                    <span th:class="${gameSession.attemptsLeft <= 2} ? 'iv re' : 'iv gr'"
+                          th:text="${gameSession.attemptsLeft} + ' / ' + ${gameSession.maxAttempts}">
+                    </span>
+                </div>
+                <div class="irow">
+                    <span class="il">Plage</span>
+                    <span class="iv bl"
+                          th:text="${rangeMin} + ' — ' + ${gameSession.rangeMax}">
+                    </span>
+                </div>
+            </div>
+
+            <div class="dots-b">
+                <div class="dots-h">
+                    <span>Tentatives</span>
+                    <span th:text="${gameSession.attemptsLeft} + '/' + ${gameSession.maxAttempts}"></span>
+                </div>
+                <div class="dots-r">
+                    <div th:each="i, stat : ${#numbers.sequence(1, gameSession.maxAttempts)}"
+                         th:class="${stat.index} < ${gameSession.attemptsLeft} ? 'dot on' : 'dot off'">
+                    </div>
+                </div>
+            </div>
+
+            <div class="asave">
+                <div class="pulse"></div>
+                Sauvegarde automatique activée
+            </div>
+
+            <div class="sec" style="margin-top:4px">Historique</div>
+            <div class="hlist">
+                <div th:if="${historique == null or #lists.isEmpty(historique)}" class="hempty">
+                    Aucune proposition encore
+                </div>
+                <div th:each="h : ${historique}" class="hi">
+                    <span class="hn" th:text="${h[0]}"></span>
+                    <span th:class="${h[1] == 1} ? 'ht up' : 'ht down'"
+                          th:text="${h[1] == 1} ? '↑ Plus grand' : '↓ Plus petit'">
+                    </span>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- CENTRE -->
+        <main class="cp">
+
+            <div class="badge"
+                 th:text="${gameSession.difficulty == 'FACILE'}  ? '⭐ Facile — En cours' :
+                           (${gameSession.difficulty == 'MOYEN'} ? '⭐⭐ Moyen — En cours'  :
+                                                                   '⭐⭐⭐ Difficile — En cours')">
+            </div>
+
+            <div class="cq">Devinez le nombre secret</div>
+
+            
+            <div th:if="${indice != null}"
+                 th:class="${indice == 'PLUS_GRAND'} ? 'hint up' : 'hint down'">
+                <div class="hico"
+                     th:text="${indice == 'PLUS_GRAND'} ? '↑' : '↓'">
+                </div>
+                <div>
+                    <div class="hm"
+                         th:text="${indice == 'PLUS_GRAND'}
+                                   ? 'Plus grand que ' + ${derniereProposition}
+                                   : 'Plus petit que ' + ${derniereProposition}">
+                    </div>
+                    <div class="hs"
+                         th:text="'Votre proposition : ' + ${derniereProposition}">
+                    </div>
+                </div>
+            </div>
+
+            <form th:action="@{/jeu/proposer}" method="post">
+                <div class="iz">
+                    <input type="number"
+                           class="bi"
+                           name="proposition"
+                           id="propInput"
+                           min="1"
+                           th:max="${gameSession.rangeMax}"
+                           placeholder="???"
+                           required autofocus>
+                    <button type="submit" class="bv">✓ Valider</button>
+                </div>
+            </form>
+
+        </main>
+
+        <!-- DROITE -->
+        <aside class="rp">
+
+            <div class="sec">Score potentiel</div>
+            <div class="sb">
+                <div class="sbl">Si vous gagnez maintenant</div>
+                <div class="sbn" th:text="${scorePotentiel}"></div>
+                <div class="sbe" th:text="${basePoints} + ' pts × ' + ${gameSession.attemptsLeft + 1}"></div>
+            </div>
+
+            <div class="sec" style="margin-top:4px">Suggestions</div>
+            <div class="slist">
+                <div class="si" th:onclick="'setP(' + ${suggMilieu} + ')'">
+                    <div>
+                        <div class="sn" th:text="${suggMilieu}"></div>
+                        <div class="sl">Milieu optimal</div>
+                    </div>
+                    <span class="sa">→</span>
+                </div>
+                <div class="si" th:onclick="'setP(' + ${suggHaut} + ')'">
+                    <div>
+                        <div class="sn" th:text="${suggHaut}"></div>
+                        <div class="sl">Quart supérieur</div>
+                    </div>
+                    <span class="sa">→</span>
+                </div>
+                <div class="si" th:onclick="'setP(' + ${suggBas} + ')'">
+                    <div>
+                        <div class="sn" th:text="${suggBas}"></div>
+                        <div class="sl">Quart inférieur</div>
+                    </div>
+                    <span class="sa">→</span>
+                </div>
+            </div>
+
+            <div class="tip">
+                <div class="tipt">Stratégie</div>
+                <div class="tipx">
+                    Plage actuelle :
+                    <strong th:text="${rangeMin} + ' — ' + ${gameSession.rangeMax}"></strong>.
+                    <br>Cliquez une suggestion pour la saisir !
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+</div>
+
+<script>
+function setP(v) {
+    document.getElementById('propInput').value = v;
+    document.getElementById('propInput').focus();
+}
+</script>
+</body>
+</html>

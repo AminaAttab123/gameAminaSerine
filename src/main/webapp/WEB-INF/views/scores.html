@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Devinez — Scores</title>
+    <link rel="icon" th:href="@{/resources/question.png}">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            min-height: 100vh;
+            font-family: 'Rajdhani', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0ff;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(99,57,255,0.12) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 80%, rgba(0,212,255,0.08) 0%, transparent 55%),
+                #0a0a1a;
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 24px;
+            padding: 36px;
+            width: 100%;
+            max-width: 720px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .card-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            color: #e0e0ff;
+            letter-spacing: 2px;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            color: rgba(255,255,255,0.28);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            text-align: left;
+        }
+
+        td {
+            padding: 16px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 16px;
+            color: rgba(255,255,255,0.78);
+        }
+
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .rank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 700;
+            background: rgba(255,255,255,0.07);
+            color: rgba(255,255,255,0.4);
+        }
+
+        .rank.gold   { background: rgba(255,185,0,0.15);  color: #ffb900; border: 1px solid rgba(255,185,0,0.3); }
+        .rank.silver { background: rgba(180,180,180,0.15); color: #c0c0c0; border: 1px solid rgba(180,180,180,0.3); }
+        .rank.bronze { background: rgba(180,100,40,0.15);  color: #cd7f32; border: 1px solid rgba(180,100,40,0.3); }
+
+        .player-cell { display: flex; align-items: center; gap: 12px; }
+
+        .av {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6339ff, #00d4ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .pts {
+            font-family: 'Orbitron', monospace;
+            font-size: 15px;
+            font-weight: 700;
+            color: #a78bfa;
+        }
+
+        .btn-back {
+            display: inline-block;
+            background: linear-gradient(135deg, #6339ff, #00d4ff);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 12px 24px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+
+        .btn-back:hover { opacity: 0.85; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">🏆 Meilleurs scores</div>
+        <a th:href="@{/jeu/accueil}" class="btn-back">▶ Jouer</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Joueur</th>
+                <th>Score total</th>
+                <th>Niveau</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="s, stat : ${scores}">
+                <td>
+                    <span th:class="${stat.index == 0} ? 'rank gold' :
+                                    (${stat.index == 1} ? 'rank silver' :
+                                    (${stat.index == 2} ? 'rank bronze' : 'rank'))"
+                          th:text="${stat.index + 1}">
+                    </span>
+                </td>
+                <td>
+                    <div class="player-cell">
+                        <div class="av"
+                             th:text="${#strings.toUpperCase(#strings.substring(s.player.username,0,1))}">
+                        </div>
+                        <span th:text="${s.player.username}"></span>
+                    </div>
+                </td>
+                <td>
+                    <span class="pts" th:text="${s.player.totalScore} + ' pts'"></span>
+                </td>
+                <td th:text="${s.difficulty == 'FACILE'}  ? '⭐ Facile' :
+                              (${s.difficulty == 'MOYEN'} ? '⭐⭐ Moyen' : '⭐⭐⭐ Difficile')">
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>
